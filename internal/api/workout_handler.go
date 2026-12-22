@@ -2,21 +2,22 @@ package api
 
 import (
 	"encoding/json"
-	"fmt"
+	"log"
 	"net/http"
-	"strconv"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/zakaria-jaddad/master.dev.go/internal/store"
+	"github.com/zakaria-jaddad/master.dev.go/internal/utils"
 )
 
 type WorkoutHandler struct {
 	WorkoutStore store.WorkoutStore
+	logger       *log.Logger
 }
 
-func NewWorkoutHandler(workoutStore store.WorkoutStore) *WorkoutHandler {
+func NewWorkoutHandler(workoutStore store.WorkoutStore, logger *log.Logger) *WorkoutHandler {
 	return &WorkoutHandler{
 		WorkoutStore: workoutStore,
+		logger:       logger,
 	}
 }
 
@@ -29,63 +30,53 @@ func (wh *WorkoutHandler) HandleGetWokouts(w http.ResponseWriter, r *http.Reques
 	}
 	w.Header().Set("Content-type", "application/json")
 	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(workouts)
+	_ = json.NewEncoder(w).Encode(workouts)
 }
 
 func (wh *WorkoutHandler) HandleGetWorkoutByID(w http.ResponseWriter, r *http.Request) {
-	paramsWorkoutID := chi.URLParam(r, "id")
-	if paramsWorkoutID == "" {
-		http.NotFound(w, r)
-		return
-	}
 
-	workoutID, err := strconv.ParseInt(paramsWorkoutID, 10, 64)
+	workoutID, err := utils.ReadIDParam(r)
 	if err != nil {
-		http.NotFound(w, r)
+		wh.logger.Println("failed to read workout ID from request:", err)
+		_ = utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "invalid workout ID"})
 		return
 	}
 
-	workout, err := wh.WorkoutStore.GetWorkoutByID(int(workoutID))
+	workout, err := wh.WorkoutStore.GetWorkoutByID(workoutID)
 	if err != nil {
-		http.Error(w, "failed to fetch the workout", http.StatusNotFound)
+		wh.logger.Println("failed to fetch workout from store:", err)
+		_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "failed to fetch the workout"})
 		return
 	}
 
-	w.Header().Set("Content-type", "application/json")
-	w.WriteHeader(http.StatusOK)
-
-	json.NewEncoder(w).Encode(workout)
+	_ = utils.WriteJSON(w, http.StatusOK, utils.Envelope{"workout": workout})
 }
 
 func (wh *WorkoutHandler) HandleCreateWorkout(w http.ResponseWriter, r *http.Request) {
 	var workout store.Workout
 	err := json.NewDecoder(r.Body).Decode(&workout)
 	if err != nil {
-		fmt.Println(err) // NOTE: This is not permanent
-		http.Error(w, "couldn't parse the json body", http.StatusInternalServerError)
+		wh.logger.Println("failed to decode workout from request body:", err)
+		_ = utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "invalid request body"})
 		return
 	}
 
 	createdWorkout, err := wh.WorkoutStore.CreateWorkout(&workout)
 	if err != nil {
-		fmt.Println(err) // NOTE: This is not permanent
-		http.Error(w, "couldn't create the workout", http.StatusInternalServerError)
+		wh.logger.Println("failed to create workout in store:", err)
+		_ = utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "failed to create workout"})
 		return
 	}
-	w.Header().Set("Content-type", "application/json")
-	json.NewEncoder(w).Encode(createdWorkout)
-
+	_ = utils.WriteJSON(w, http.StatusCreated, utils.Envelope{"workout": createdWorkout})
 }
 
 func (wh *WorkoutHandler) HandleUpdateWorkout(w http.ResponseWriter, r *http.Request) {
 
-	paramsWorkoutID := chi.URLParam(r, "id")
-	if paramsWorkoutID == "" {
+	workoutID, err := utils.ReadIDParam(r)
+	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
-
-	workoutID, err := strconv.ParseInt(paramsWorkoutID, 10, 64)
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -93,12 +84,11 @@ func (wh *WorkoutHandler) HandleUpdateWorkout(w http.ResponseWriter, r *http.Req
 
 	existingWorkout, err := wh.WorkoutStore.GetWorkoutByID(int(workoutID))
 	if err != nil {
-		http.Error(w, "failed to fetch the workout", http.StatusNotFound)
+		wh.logger.Println("failed to fetch workout from store:", err)
+		_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "failed to fetch the workout"})
 		return
 	}
 
-	// NOTE: this is a post request and we need to decode the data from the body
-	// at this point we can assume that we can find an existing workout
 	var updateWorkoutRequest struct {
 		Title           *string              `json:"title"`
 		Description     *string              `json:"description"`
@@ -109,7 +99,8 @@ func (wh *WorkoutHandler) HandleUpdateWorkout(w http.ResponseWriter, r *http.Req
 
 	err = json.NewDecoder(r.Body).Decode(&updateWorkoutRequest)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
+		wh.logger.Println("failed to decode update workout request:", err)
+		_ = utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "invalid request body"})
 		return
 	}
 
@@ -131,11 +122,9 @@ func (wh *WorkoutHandler) HandleUpdateWorkout(w http.ResponseWriter, r *http.Req
 
 	err = wh.WorkoutStore.UpdateWorkout(existingWorkout)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		wh.logger.Println("failed to update workout in store:", err)
+		_ = utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "failed to update workout"})
 		return
 	}
-
-	w.Header().Set("Content-type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(existingWorkout)
+	_ = utils.WriteJSON(w, http.StatusOK, utils.Envelope{"workout": existingWorkout})
 }
