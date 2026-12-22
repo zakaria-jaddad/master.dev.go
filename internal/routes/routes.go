@@ -9,10 +9,12 @@ func SetupRoutes(app *app.App) *chi.Mux {
 	r := chi.NewRouter()
 
 	r.Get("/health", app.HealthCheck)
+
+	// Workout routes
+	r.Post("/workouts", app.WorkoutHandler.HandleCreateWorkout)
 	r.Get("/workouts/{id}", app.WorkoutHandler.HandleGetWorkoutByID)
 	r.Get("/workouts", app.WorkoutHandler.HandleGetWokouts)
-
-	r.Post("/workouts", app.WorkoutHandler.HandleCreateWorkout)
 	r.Put("/workouts/{id}", app.WorkoutHandler.HandleUpdateWorkout)
+	r.Delete("/workouts/{id}", app.WorkoutHandler.HandleDeleteWorkout)
 	return r
 }

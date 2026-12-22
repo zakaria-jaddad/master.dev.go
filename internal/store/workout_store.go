@@ -38,6 +38,7 @@ type WorkoutStore interface {
 	GetWorkoutByID(id int) (*Workout, error)
 	UpdateWorkout(*Workout) error
 	GetWorkouts() ([]Workout, error)
+	DeleteWorkout(id int) error
 }
 
 func (pg *PostgresWorkoutStore) getWorkoutEntries(workoutID int) ([]WorkoutEntry, error) {
@@ -222,4 +223,24 @@ func (pg *PostgresWorkoutStore) GetWorkouts() ([]Workout, error) {
 		workouts = append(workouts, workout)
 	}
 	return workouts, rows.Err()
+}
+
+func (pg *PostgresWorkoutStore) DeleteWorkout(id int) error {
+	query := `
+	DELETE FROM workouts
+	WHERE id = $1
+	`
+
+	result, err := pg.db.Exec(query, id)
+	if err != nil {
+		return err
+	}
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rowsAffected == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
 }

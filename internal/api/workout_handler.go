@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 
@@ -127,4 +128,34 @@ func (wh *WorkoutHandler) HandleUpdateWorkout(w http.ResponseWriter, r *http.Req
 		return
 	}
 	_ = utils.WriteJSON(w, http.StatusOK, utils.Envelope{"workout": existingWorkout})
+}
+
+func (wh *WorkoutHandler) HandleDeleteWorkout(w http.ResponseWriter, r *http.Request) {
+	// Get the workout ID from the URL parameters
+	workoutID, err := utils.ReadIDParam(r)
+	if err != nil {
+		wh.logger.Println("failed to read workout ID from request:", err)
+		_ = utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "invalid workout ID"})
+		return
+	}
+
+	// Check if the workout exists
+	workout, err := wh.WorkoutStore.GetWorkoutByID(int(workoutID))
+	if err != nil {
+		wh.logger.Println("failed to fetch workout from store:", err)
+		_ = utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "failed to fetch the workout"})
+		return
+	}
+	if workout == nil {
+		wh.logger.Println("workout not found for deletion:", workoutID)
+		_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "workout not found"})
+		return
+	}
+
+	if err := wh.WorkoutStore.DeleteWorkout(int(workoutID)); err != nil {
+		wh.logger.Println("failed to delete workout from store:", err)
+		_ = utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "failed to delete workout"})
+		return
+	}
+	_ = utils.WriteJSON(w, http.StatusNoContent, utils.Envelope{"message": fmt.Sprintf("workout with ID %d deleted successfully", workoutID)})
 }
