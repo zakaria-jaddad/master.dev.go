@@ -1,8 +1,14 @@
 package store
 
-import "database/sql"
+import (
+	"database/sql"
+	"errors"
+
+	"golang.org/x/crypto/bcrypt"
+)
 
 type UserStore interface {
+	GetUsers() ([]User, error)
 	CreateUser(user *User) (*User, error)
 	GetUserByUsername(username string) (*User, error)
 	UpdateUser(user *User) error
@@ -11,6 +17,32 @@ type UserStore interface {
 type password struct {
 	palinText *string
 	hash      []byte
+}
+
+func (p *password) SetPassword(pwd string) error {
+	hash, err := bcrypt.GenerateFromPassword([]byte(pwd), 12)
+	if err != nil {
+		return err
+	}
+
+	p.palinText = &pwd
+	p.hash = hash
+	return nil
+}
+
+// ComparePassword compares the provided password with the stored hash.
+// Returns (true, nil) if they match, or an (false, error) if they don't.
+func (p *password) ComparePassword(pwd string) (bool, error) {
+	err := bcrypt.CompareHashAndPassword(p.hash, []byte(pwd))
+	if err != nil {
+		switch {
+		case errors.Is(err, bcrypt.ErrMismatchedHashAndPassword):
+			return false, nil
+		default:
+			return false, err
+		}
+	}
+	return true, nil
 }
 
 type User struct {
@@ -31,16 +63,45 @@ func NewPostgresUserStore(db *sql.DB) *PostgresUserStore {
 	return &PostgresUserStore{db: db}
 }
 
+func (pg *PostgresUserStore) GetUsers() ([]User, error) {
+	var users []User
+
+	query := `
+		SELECT id, username, email, bio, created_at, updated_at
+		FROM users
+	`
+	rows, err := pg.db.Query(query)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var user User
+		if err := rows.Scan(&user.ID, &user.Username, &user.Email, &user.Bio, &user.CreatedAt, &user.UpadedAt); err != nil {
+			return nil, err
+		}
+		users = append(users, user)
+	}
+	return users, nil
+}
+
 func (pg *PostgresUserStore) CreateUser(user *User) (*User, error) {
 	var createdUser User
 
 	query := `
 	INSERT INTO users (username, email, password_hash, bio)
 	VALUES ($1, $2, $3, $4)
-	RETURNING id, created_at, updated_at
+	RETURNING id, username, email, bio, created_at, updated_at
 	`
 
-	err := pg.db.QueryRow(query, user.Username, user.Email, user.Password.hash, user.Bio).Scan(&createdUser.ID, &createdUser.CreatedAt, &createdUser.UpadedAt)
+	err := pg.db.QueryRow(query,
+		user.Username,
+		user.Email,
+		user.Password.hash,
+		user.Bio,
+	).Scan(&createdUser.ID, &createdUser.Username, &createdUser.Email, &createdUser.Bio, &createdUser.CreatedAt, &createdUser.UpadedAt)
+
 	if err != nil {
 		return nil, err
 	}

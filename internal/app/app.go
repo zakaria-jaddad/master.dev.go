@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 
+	"github.com/go-playground/validator/v10"
 	"github.com/zakaria-jaddad/master.dev.go/internal/api"
 	"github.com/zakaria-jaddad/master.dev.go/internal/store"
 	"github.com/zakaria-jaddad/master.dev.go/migrations"
@@ -15,7 +16,9 @@ import (
 type App struct {
 	Logger         *log.Logger
 	WorkoutHandler *api.WorkoutHandler
+	UserHandler    *api.UserHandler
 	DB             *sql.DB
+	validator      *validator.Validate
 }
 
 func NewApp() (*App, error) {
@@ -31,14 +34,19 @@ func NewApp() (*App, error) {
 
 	logger := log.New(os.Stdout, "", log.Ldate|log.Ltime)
 
+	validator := validator.New()
+
 	// our stores will go here
 	workoutStore := store.NewPostgresWorkoutStore(pgDB)
+	userStore := store.NewPostgresUserStore(pgDB)
 
 	// our handler will go here
-	workoutHandler := api.NewWorkoutHandler(workoutStore, logger)
+	workoutHandler := api.NewWorkoutHandler(workoutStore, logger) // TODO: Add validator
+	userHandler := api.NewUserHandler(userStore, logger, validator)
 
 	app := App{
 		Logger:         logger,
+		UserHandler:    userHandler,
 		WorkoutHandler: workoutHandler,
 		DB:             pgDB,
 	}

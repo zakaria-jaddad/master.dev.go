@@ -16,5 +16,8 @@ func SetupRoutes(app *app.App) *chi.Mux {
 	r.Get("/workouts", app.WorkoutHandler.HandleGetWokouts)
 	r.Put("/workouts/{id}", app.WorkoutHandler.HandleUpdateWorkout)
 	r.Delete("/workouts/{id}", app.WorkoutHandler.HandleDeleteWorkout)
+
+	// User routes
+	r.Post("/users", app.UserHandler.HandleRegisterUser)
 	return r
 }
