@@ -15,10 +15,6 @@ func Open() (*sql.DB, error) {
 		return nil, fmt.Errorf("db: open: %w", err)
 	}
 
-	// db.SetMaxOpenConns()
-	// db.SetMaxIdleConns()
-	// db.SetConnMaxIdleTime()
-
 	fmt.Println("db: connected")
 	return db, nil
 }
