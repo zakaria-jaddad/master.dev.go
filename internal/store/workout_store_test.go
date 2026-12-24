@@ -29,6 +29,8 @@ func SetupTestDB(t *testing.T) *sql.DB {
 	return db
 }
 
+// TODO: add more tests for other methods of the WorkoutStore interface
+
 func TestCreateWorkout(t *testing.T) {
 	db := SetupTestDB(t)
 	defer db.Close()

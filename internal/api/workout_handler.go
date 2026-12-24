@@ -26,12 +26,11 @@ func (wh *WorkoutHandler) HandleGetWokouts(w http.ResponseWriter, r *http.Reques
 
 	workouts, err := wh.WorkoutStore.GetWorkouts()
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		wh.logger.Println("failed to fetch workouts from store:", err)
+		_ = utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "failed to fetch workouts"})
 		return
 	}
-	w.Header().Set("Content-type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	_ = json.NewEncoder(w).Encode(workouts)
+	_ = utils.WriteJSON(w, http.StatusOK, utils.Envelope{"workouts": workouts})
 }
 
 func (wh *WorkoutHandler) HandleGetWorkoutByID(w http.ResponseWriter, r *http.Request) {
@@ -75,11 +74,8 @@ func (wh *WorkoutHandler) HandleUpdateWorkout(w http.ResponseWriter, r *http.Req
 
 	workoutID, err := utils.ReadIDParam(r)
 	if err != nil {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		http.NotFound(w, r)
+		wh.logger.Println("failed to read workout ID from request:", err)
+		_ = utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "invalid workout ID"})
 		return
 	}
 
