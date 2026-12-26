@@ -10,12 +10,15 @@ func SetupRoutes(app *app.App) *chi.Mux {
 
 	r.Get("/health", app.HealthCheck)
 
-	// Workout routes
-	r.Post("/workouts", app.WorkoutHandler.HandleCreateWorkout)
-	r.Get("/workouts/{id}", app.WorkoutHandler.HandleGetWorkoutByID)
-	r.Get("/workouts", app.WorkoutHandler.HandleGetWokouts)
-	r.Put("/workouts/{id}", app.WorkoutHandler.HandleUpdateWorkout)
-	r.Delete("/workouts/{id}", app.WorkoutHandler.HandleDeleteWorkout)
+	r.Group(func(r chi.Router) {
+		r.Use(app.Middleware.Authenticate)
+
+		r.Get("/workouts/{id}", app.WorkoutHandler.HandleGetWorkoutByID)
+		r.Get("/workouts", app.WorkoutHandler.HandleGetWokouts)
+		r.Post("/workouts", app.WorkoutHandler.HandleCreateWorkout)
+		r.Put("/workouts/{id}", app.WorkoutHandler.HandleUpdateWorkout)
+		r.Delete("/workouts/{id}", app.WorkoutHandler.HandleDeleteWorkout)
+	})
 
 	// User routes
 	r.Post("/users", app.UserHandler.HandleRegisterUser)

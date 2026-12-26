@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-playground/validator/v10"
 	"github.com/zakaria-jaddad/master.dev.go/internal/api"
+	"github.com/zakaria-jaddad/master.dev.go/internal/middleware"
 	"github.com/zakaria-jaddad/master.dev.go/internal/store"
 	"github.com/zakaria-jaddad/master.dev.go/migrations"
 )
@@ -19,6 +20,7 @@ type App struct {
 	UserHandler    *api.UserHandler
 	TokenHandler   *api.TokenHandler
 	DB             *sql.DB
+	Middleware     middleware.UserMiddleware
 	validator      *validator.Validate
 }
 
@@ -46,12 +48,14 @@ func NewApp() (*App, error) {
 	workoutHandler := api.NewWorkoutHandler(workoutStore, logger) // TODO: Add validator
 	userHandler := api.NewUserHandler(userStore, logger, validator)
 	tokenHandler := api.NewTokenHandler(tokeStore, userStore, logger, validator)
+	middlewareHandler := middleware.UserMiddleware{UserStore: userStore}
 
 	app := App{
 		Logger:         logger,
 		UserHandler:    userHandler,
 		WorkoutHandler: workoutHandler,
 		TokenHandler:   tokenHandler,
+		Middleware:     middlewareHandler,
 		DB:             pgDB,
 	}
 

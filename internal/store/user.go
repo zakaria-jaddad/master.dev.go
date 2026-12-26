@@ -1,8 +1,10 @@
 package store
 
 import (
+	"crypto/sha256"
 	"database/sql"
 	"errors"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -11,6 +13,7 @@ type UserStore interface {
 	GetUsers() ([]User, error)
 	CreateUser(user *User) (*User, error)
 	GetUserByUsername(username string) (*User, error)
+	GetUserToken(scope string, plaintextPassword string) (*User, error)
 	UpdateUser(user *User) error
 }
 
@@ -52,7 +55,13 @@ type User struct {
 	Password  password `json:"-"`
 	Bio       string   `json:"bio"`
 	CreatedAt string   `json:"created_at"`
-	UpdatedAt  string   `json:"updated_at"`
+	UpdatedAt string   `json:"updated_at"`
+}
+
+var AnonymousUser = &User{}
+
+func (u *User) IsAnanymous() bool {
+	return u == AnonymousUser
 }
 
 type PostgresUserStore struct {
@@ -153,4 +162,39 @@ func (pg *PostgresUserStore) UpdateUser(user *User) error {
 	}
 
 	return nil
+}
+
+func (pg *PostgresUserStore) GetUserToken(scope string, plaintextPassword string) (*User, error) {
+	tokenHash := sha256.Sum256([]byte(plaintextPassword))
+
+	query := `
+  SELECT u.id, u.username, u.email, u.password_hash, u.bio, u.created_at, u.updated_at
+  FROM users u
+  INNER JOIN tokens t ON t.user_id = u.id
+  WHERE t.hash = $1 AND t.scope = $2 and t.expiry > $3
+  `
+
+	user := &User{
+		Password: password{},
+	}
+
+	err := pg.db.QueryRow(query, tokenHash[:], scope, time.Now()).Scan(
+		&user.ID,
+		&user.Username,
+		&user.Email,
+		&user.Password.hash,
+		&user.Bio,
+		&user.CreatedAt,
+		&user.UpdatedAt,
+	)
+
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
 }
