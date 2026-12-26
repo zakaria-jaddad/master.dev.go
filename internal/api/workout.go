@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log"
 	"net/http"
 
@@ -51,6 +50,10 @@ func (wh *WorkoutHandler) HandleGetWorkoutByID(w http.ResponseWriter, r *http.Re
 		_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "failed to fetch the workout"})
 		return
 	}
+	if workout == nil {
+		_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "workout not found"})
+		return
+	}
 
 	_ = utils.WriteJSON(w, http.StatusOK, utils.Envelope{"workout": workout})
 }
@@ -95,6 +98,10 @@ func (wh *WorkoutHandler) HandleUpdateWorkout(w http.ResponseWriter, r *http.Req
 	if err != nil {
 		wh.logger.Println("failed to fetch workout from store:", err)
 		_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "failed to fetch the workout"})
+		return
+	}
+	if existingWorkout == nil {
+		_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "workout not found"})
 		return
 	}
 
@@ -194,5 +201,5 @@ func (wh *WorkoutHandler) HandleDeleteWorkout(w http.ResponseWriter, r *http.Req
 		_ = utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "failed to delete workout"})
 		return
 	}
-	_ = utils.WriteJSON(w, http.StatusNoContent, utils.Envelope{"message": fmt.Sprintf("workout with ID %d deleted successfully", workoutID)})
+	w.WriteHeader(http.StatusNoContent)
 }
