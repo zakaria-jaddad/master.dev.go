@@ -58,6 +58,11 @@ func (th *TokenHandler) HandleCreateToken(w http.ResponseWriter, r *http.Request
 		return
 	}
 
+	if user == nil {
+		_ = utils.WriteJSON(w, http.StatusUnauthorized, utils.Envelope{"error": "invalid username or password"})
+		return
+	}
+
 	// Validate the password
 	passwordDoMatch, err := user.Password.ComparePassword(req.Password)
 	if err != nil || !passwordDoMatch {
