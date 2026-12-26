@@ -67,7 +67,7 @@ func (um *UserMiddleware) Authenticate(next http.Handler) http.Handler {
 func (um *UserMiddleware) RequireAuthenticatedUser(next http.HandlerFunc) http.HandlerFunc {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		user := GetUser(r)
-		if user == nil {
+		if user == nil || user == store.AnonymousUser {
 			_ = utils.WriteJSON(w, http.StatusUnauthorized, utils.Envelope{"error": "you must be authenticated to access this resource"})
 			return
 		}
