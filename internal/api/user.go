@@ -97,6 +97,10 @@ func (uh *UserHandler) HandleGetUserByUsername(w http.ResponseWriter, r *http.Re
 		_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "failed to fetch the user"})
 		return
 	}
+	if user == nil {
+		_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "user not found"})
+		return
+	}
 
 	_ = utils.WriteJSON(w, http.StatusOK, utils.Envelope{"user": user})
 }
