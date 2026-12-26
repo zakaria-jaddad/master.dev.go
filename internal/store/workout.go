@@ -39,6 +39,7 @@ type WorkoutStore interface {
 	UpdateWorkout(*Workout) error
 	GetWorkouts() ([]Workout, error)
 	DeleteWorkout(id int) error
+	GetWorkoutOwner(id int) (int, error)
 }
 
 func (pg *PostgresWorkoutStore) getWorkoutEntries(workoutID int) ([]WorkoutEntry, error) {
@@ -243,4 +244,20 @@ func (pg *PostgresWorkoutStore) DeleteWorkout(id int) error {
 		return sql.ErrNoRows
 	}
 	return nil
+}
+
+func (pg *PostgresWorkoutStore) GetWorkoutOwner(id int) (int, error) {
+	var userID int
+
+	query := `
+	SELECT user_id
+	FROM workouts
+	WHERE id = $1
+	`
+
+	err := pg.db.QueryRow(query, id).Scan(&userID)
+	if err != nil {
+		return 0, err
+	}
+	return userID, nil
 }
