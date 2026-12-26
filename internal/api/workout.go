@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 
+	"github.com/zakaria-jaddad/master.dev.go/internal/middleware"
 	"github.com/zakaria-jaddad/master.dev.go/internal/store"
 	"github.com/zakaria-jaddad/master.dev.go/internal/utils"
 )
@@ -60,6 +61,15 @@ func (wh *WorkoutHandler) HandleCreateWorkout(w http.ResponseWriter, r *http.Req
 		_ = utils.WriteJSON(w, http.StatusBadRequest, utils.Envelope{"error": "invalid request body"})
 		return
 	}
+
+	currentUser := middleware.GetUser(r)
+	if currentUser == nil || currentUser == store.AnonymousUser {
+		wh.logger.Println("unauthorized attempt to create workout")
+		_ = utils.WriteJSON(w, http.StatusUnauthorized, utils.Envelope{"error": "unauthorized"})
+		return
+	}
+
+	workout.UserID = currentUser.ID
 
 	createdWorkout, err := wh.WorkoutStore.CreateWorkout(&workout)
 	if err != nil {
