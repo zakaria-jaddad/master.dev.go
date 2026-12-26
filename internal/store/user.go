@@ -52,7 +52,7 @@ type User struct {
 	Password  password `json:"-"`
 	Bio       string   `json:"bio"`
 	CreatedAt string   `json:"created_at"`
-	UpadedAt  string   `json:"updated_at"`
+	UpdatedAt  string   `json:"updated_at"`
 }
 
 type PostgresUserStore struct {
@@ -78,7 +78,7 @@ func (pg *PostgresUserStore) GetUsers() ([]User, error) {
 
 	for rows.Next() {
 		var user User
-		if err := rows.Scan(&user.ID, &user.Username, &user.Email, &user.Bio, &user.CreatedAt, &user.UpadedAt); err != nil {
+		if err := rows.Scan(&user.ID, &user.Username, &user.Email, &user.Bio, &user.CreatedAt, &user.UpdatedAt); err != nil {
 			return nil, err
 		}
 		users = append(users, user)
@@ -100,7 +100,7 @@ func (pg *PostgresUserStore) CreateUser(user *User) (*User, error) {
 		user.Email,
 		user.Password.hash,
 		user.Bio,
-	).Scan(&createdUser.ID, &createdUser.Username, &createdUser.Email, &createdUser.Bio, &createdUser.CreatedAt, &createdUser.UpadedAt)
+	).Scan(&createdUser.ID, &createdUser.Username, &createdUser.Email, &createdUser.Bio, &createdUser.CreatedAt, &createdUser.UpdatedAt)
 
 	if err != nil {
 		return nil, err
@@ -118,7 +118,7 @@ func (pg *PostgresUserStore) GetUserByUsername(username string) (*User, error) {
   WHERE username = $1
 	`
 
-	err := pg.db.QueryRow(query, username).Scan(&user.ID, &user.Username, &user.Email, &user.Password.hash, &user.Bio, &user.CreatedAt, &user.UpadedAt)
+	err := pg.db.QueryRow(query, username).Scan(&user.ID, &user.Username, &user.Email, &user.Password.hash, &user.Bio, &user.CreatedAt, &user.UpdatedAt)
 
 	if err == sql.ErrNoRows {
 		return nil, nil
