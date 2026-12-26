@@ -168,16 +168,24 @@ func (wh *WorkoutHandler) HandleDeleteWorkout(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	// Check if the workout exists
-	workout, err := wh.WorkoutStore.GetWorkoutByID(int(workoutID))
-	if err != nil {
-		wh.logger.Println("failed to fetch workout from store:", err)
-		_ = utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "failed to fetch the workout"})
+	currentUser := middleware.GetUser(r)
+	if currentUser == nil || currentUser == store.AnonymousUser {
+		_ = utils.WriteJSON(w, http.StatusUnauthorized, utils.Envelope{"error": "unauthorized"})
 		return
 	}
-	if workout == nil {
-		wh.logger.Println("workout not found for deletion:", workoutID)
-		_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "workout not found"})
+
+	workoutOwnerID, err := wh.WorkoutStore.GetWorkoutOwner(workoutID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			_ = utils.WriteJSON(w, http.StatusNotFound, utils.Envelope{"error": "workout not found"})
+			return
+		}
+		_ = utils.WriteJSON(w, http.StatusInternalServerError, utils.Envelope{"error": "failed to fetch workout owner"})
+		return
+	}
+
+	if workoutOwnerID != currentUser.ID {
+		_ = utils.WriteJSON(w, http.StatusUnauthorized, utils.Envelope{"error": "unauthorized"})
 		return
 	}
 
