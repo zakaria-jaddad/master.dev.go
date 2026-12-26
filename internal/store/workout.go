@@ -122,12 +122,12 @@ func (pg *PostgresWorkoutStore) GetWorkoutByID(id int) (*Workout, error) {
 
 	query :=
 		`
-	SELECT id, title, description, duration_minutes, calories_burned
+	SELECT id, user_id, title, description, duration_minutes, calories_burned
 	FROM workouts
 	WHERE id = $1
 	`
 
-	err := pg.db.QueryRow(query, id).Scan(&workout.ID, &workout.Title, &workout.Description, &workout.DurationMinutes, &workout.CaloriesBurned)
+	err := pg.db.QueryRow(query, id).Scan(&workout.ID, &workout.UserID, &workout.Title, &workout.Description, &workout.DurationMinutes, &workout.CaloriesBurned)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, nil
@@ -199,7 +199,7 @@ func (pg *PostgresWorkoutStore) UpdateWorkout(workout *Workout) error {
 
 func (pg *PostgresWorkoutStore) GetWorkouts() ([]Workout, error) {
 	query := `
-	SELECT id, title, description, duration_minutes, calories_burned
+	SELECT id, user_id, title, description, duration_minutes, calories_burned
 	FROM workouts
 	`
 	rows, err := pg.db.Query(query)
@@ -211,7 +211,7 @@ func (pg *PostgresWorkoutStore) GetWorkouts() ([]Workout, error) {
 	var workouts []Workout
 	for rows.Next() {
 		var workout Workout
-		if err := rows.Scan(&workout.ID, &workout.Title, &workout.Description, &workout.DurationMinutes, &workout.CaloriesBurned); err != nil {
+		if err := rows.Scan(&workout.ID, &workout.UserID, &workout.Title, &workout.Description, &workout.DurationMinutes, &workout.CaloriesBurned); err != nil {
 			return nil, err
 		}
 
