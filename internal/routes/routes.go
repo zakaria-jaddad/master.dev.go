@@ -19,5 +19,6 @@ func SetupRoutes(app *app.App) *chi.Mux {
 
 	// User routes
 	r.Post("/users", app.UserHandler.HandleRegisterUser)
+	r.Post("/tokens/authentication", app.TokenHandler.HandleCreateToken)
 	return r
 }

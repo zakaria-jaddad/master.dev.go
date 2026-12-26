@@ -17,6 +17,7 @@ type App struct {
 	Logger         *log.Logger
 	WorkoutHandler *api.WorkoutHandler
 	UserHandler    *api.UserHandler
+	TokenHandler   *api.TokenHandler
 	DB             *sql.DB
 	validator      *validator.Validate
 }
@@ -39,15 +40,18 @@ func NewApp() (*App, error) {
 	// our stores will go here
 	workoutStore := store.NewPostgresWorkoutStore(pgDB)
 	userStore := store.NewPostgresUserStore(pgDB)
+	tokeStore := store.NewPostgresTokenStore(pgDB)
 
 	// our handler will go here
 	workoutHandler := api.NewWorkoutHandler(workoutStore, logger) // TODO: Add validator
 	userHandler := api.NewUserHandler(userStore, logger, validator)
+	tokenHandler := api.NewTokenHandler(tokeStore, userStore, logger, validator)
 
 	app := App{
 		Logger:         logger,
 		UserHandler:    userHandler,
 		WorkoutHandler: workoutHandler,
+		TokenHandler:   tokenHandler,
 		DB:             pgDB,
 	}
 
